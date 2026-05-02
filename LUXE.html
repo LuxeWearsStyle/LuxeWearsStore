@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUXEWEARS | The New Standard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,700;1,700&family=Inter:wght@200;300;400&family=Syne:wght@700;800&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; background-color: #050505; color: #fff; overflow-x: hidden; width: 100%; }
+        h1, .font-serif { font-family: 'Bodoni Moda', serif; }
+
+        .luxe-heading { 
+            font-family: 'Syne', sans-serif; 
+            text-transform: uppercase;
+            letter-spacing: -0.02em;
+            font-weight: 800;
+        }
+        
+        /* Overlays & Drawers */
+        #page-wipe, #success-veil {
+            position: fixed; inset: 0; z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+            transform: scaleY(0); transition: transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+            pointer-events: none;
+        }
+        #page-wipe { background: white; }
+        #success-veil { background: #050505; color: white; pointer-events: auto; }
+        #success-veil.active { transform: scaleY(1); }
+
+        /* Menu & Cart Drawers */
+        .side-drawer {
+            position: fixed; top: 0; height: 100vh; width: 100%; max-width: 400px;
+            background: #0a0a0a; border-color: rgba(255,255,255,0.1); z-index: 100;
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); padding: 2rem;
+        }
+        #nav-menu { left: 0; transform: translateX(-100%); border-right: 1px solid rgba(255,255,255,0.1); }
+        #cart-drawer { right: 0; transform: translateX(100%); border-left: 1px solid rgba(255,255,255,0.1); }
+        
+        #nav-menu.active, #cart-drawer.active { transform: translateX(0); }
+
+        /* Smooth Grid Expansion */
+        .slider-container {
+            display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 2rem;
+            max-height: 550px; overflow: hidden; transition: max-height 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        @media (min-width: 640px) { .slider-container { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 600px; } }
+        @media (min-width: 1024px) { .slider-container { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 650px; } }
+        .slider-container.expanded { max-height: 4000px; }
+
+        /* Luxe Notification */
+        #luxe-notification {
+            position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%) translateY(20px);
+            z-index: 2000; pointer-events: none; opacity: 0; transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        #luxe-notification.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        .nav-link {
+            font-size: 2rem; font-family: 'Syne'; text-transform: uppercase; 
+            opacity: 0.4; transition: all 0.4s; cursor: pointer; display: block;
+        }
+        .nav-link:hover { opacity: 1; padding-left: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="luxe-notification">
+        <div class="bg-white text-black px-8 py-4 luxe-heading text-[10px] tracking-[0.4em] shadow-2xl">
+            <span id="notif-message">MESSAGE</span>
+        </div>
+    </div>
+
+    <div id="page-wipe"></div>
+
+    <!-- Main Navigation Bar -->
+    <nav class="fixed w-full z-50 flex justify-between items-center px-6 md:px-10 py-6 md:py-8 mix-blend-difference">
+        <div onclick="toggleNav()" class="text-[10px] uppercase tracking-[0.4em] cursor-pointer flex items-center gap-3">
+            <div class="flex flex-col gap-1 w-5">
+                <div class="h-[1px] bg-white w-full"></div>
+                <div class="h-[1px] bg-white w-2/3"></div>
+            </div>
+            Menu
+        </div>
+        <div class="text-lg md:text-2xl font-light tracking-[0.3em] uppercase cursor-pointer" onclick="window.scrollTo({top:0, behavior:'smooth'})">LUXEWEARS</div>
+        <div onclick="toggleCart()" class="text-[10px] uppercase tracking-[0.4em] cursor-pointer bg-white/10 px-4 py-2 rounded-full backdrop-blur-md">Bag (<span id="cart-count">0</span>)</div>
+    </nav>
+
+    <!-- Side Navigation Menu -->
+    <div id="nav-menu" class="side-drawer">
+        <div class="flex justify-between items-center mb-16">
+            <span class="text-[10px] tracking-[0.5em] opacity-30 uppercase">Navigation</span>
+            <button onclick="toggleNav()" class="text-xl opacity-40 hover:opacity-100">✕</button>
+        </div>
+        <div class="space-y-6">
+            <a onclick="toggleNav(); window.scrollTo(0,0)" class="nav-link">Home</a>
+            <a onclick="toggleNav(); smoothScroll('latest')" class="nav-link">Collections</a>
+            <a onclick="trackOrder()" class="nav-link">Track Order</a>
+            <a onclick="contactCare()" class="nav-link">Customer Care</a>
+        </div>
+        <div class="absolute bottom-10 left-10 opacity-20 text-[9px] tracking-[0.4em] uppercase">
+            © 2026 Luxewears Private Ltd.
+        </div>
+    </div>
+
+    <!-- Success Message Overlay -->
+    <div id="success-veil">
+        <div class="text-center px-6">
+            <h2 class="text-4xl md:text-8xl luxe-heading mb-6">Order Sent</h2>
+            <p class="text-[9px] tracking-[0.5em] md:tracking-[0.8em] uppercase opacity-50 mb-12">WhatsApp Dispatch Initiated</p>
+            <button onclick="closeSuccess()" class="px-10 py-4 border border-white/30 text-[10px] uppercase tracking-[0.5em] hover:bg-white hover:text-black transition">Return Home</button>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="relative h-screen flex items-center justify-center bg-black overflow-hidden">
+        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1539106609512-725e3652e361?q=80')] bg-cover bg-center opacity-40"></div>
+        <div class="relative text-center z-10 px-4">
+            <h1 class="text-5xl md:text-[8rem] lg:text-[10rem] mb-4 italic leading-tight md:leading-none">The New Standard</h1>
+            <p class="text-[9px] md:text-[10px] tracking-[0.6em] md:tracking-[1em] uppercase opacity-60">Season I — Out Now</p>
+            <button onclick="smoothScroll('latest')" class="mt-12 px-10 py-4 border border-white/30 text-[10px] uppercase tracking-[0.5em] hover:bg-white hover:text-black transition">Explore</button>
+        </div>
+    </section>
+
+    <!-- Collections Section -->
+    <section id="latest" class="py-20 md:py-32 border-t border-white/5">
+        <div class="px-6 md:px-10 mb-16">
+            <h2 class="text-3xl md:text-5xl luxe-heading">Collections</h2>
+        </div>
+        <div class="px-6 md:px-10">
+            <div id="collection-grid" class="slider-container">
+                <!-- Product 1 -->
+                <div class="group cursor-pointer" onclick="addToCart('MOROS WHITE STREET-WEAR', 900, 'https://res.cloudinary.com/dyy4lig4i/image/upload/f_auto,q_auto/Screenshot_20260501_010659_gi3a1c')">
+                    <div class="overflow-hidden bg-zinc-900"><img src="https://res.cloudinary.com/dyy4lig4i/image/upload/f_auto,q_auto/Screenshot_20260501_010659_gi3a1c" class="aspect-[3/4] w-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition duration-700"></div>
+                    <div class="flex justify-between text-[11px] uppercase tracking-widest mt-4"><span>MOROS WHITE STREET-WEAR</span><span>₹900</span></div>
+                </div>
+                <!-- Product 2 -->
+                <div class="group cursor-pointer" onclick="addToCart('IAMMUSIC-PLAYBOICARTI', 900, 'https://res.cloudinary.com/dyy4lig4i/image/upload/f_auto,q_auto/1777634650670_nhen1h')">
+                    <div class="overflow-hidden bg-zinc-900"><img src="https://res.cloudinary.com/dyy4lig4i/image/upload/f_auto,q_auto/1777634650670_nhen1h?q=80" class="aspect-[3/4] w-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition duration-700"></div>
+                    <div class="flex justify-between text-[11px] uppercase tracking-widest mt-4"><span>IAMMUSIC-PLAYBOICARTI </span><span>₹900</span></div>
+                </div>
+                <!-- Product 3 -->
+                <div class="group cursor-pointer" onclick="addToCart('LUNAR SATIN SET', 1000, 'https://res.cloudinary.com/dyy4lig4i/image/upload/f_auto,q_auto/IMG-20260501-WA0079_deyhjk')">
+                    <div class="overflow-hidden bg-zinc-900"><img src="https://res.cloudinary.com/dyy4lig4i/image/upload/f_auto,q_auto/IMG-20260501-WA0079_deyhjk" class="aspect-[3/4] w-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition duration-700"></div>
+                    <div class="flex justify-between text-[11px] uppercase tracking-widest mt-4"><span>Lunar Satin Set</span><span>₹1,000</span></div>
+                </div>
+                <!-- Row 2 (Hidden Initially) -->
+                <div class="group cursor-pointer" onclick="addToCart('OBSIDIAN HOODIE', 1200, 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80')">
+                    <div class="overflow-hidden bg-zinc-900"><img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80" class="aspect-[3/4] w-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition duration-700"></div>
+                    <div class="flex justify-between text-[11px] uppercase tracking-widest mt-4"><span>Obsidian Hoodie</span><span>₹1,200</span></div>
+                </div>
+                <div class="group cursor-pointer" onclick="addToCart('CHROME CARGOS', 1500, 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?q=80')">
+                    <div class="overflow-hidden bg-zinc-900"><img src="https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?q=80" class="aspect-[3/4] w-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition duration-700"></div>
+                    <div class="flex justify-between text-[11px] uppercase tracking-widest mt-4"><span>Chrome Cargos</span><span>₹1,500</span></div>
+                </div>
+                <div class="group cursor-pointer" onclick="addToCart('VOID BEANIE', 600, 'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?q=80')">
+                    <div class="overflow-hidden bg-zinc-900"><img src="https://images.unsplash.com/photo-1576871337622-98d48d1cf531?q=80" class="aspect-[3/4] w-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition duration-700"></div>
+                    <div class="flex justify-between text-[11px] uppercase tracking-widest mt-4"><span>Void Beanie</span><span>₹600</span></div>
+                </div>
+            </div>
+
+            <div id="view-all-container" class="mt-20 flex justify-center">
+                <button onclick="viewAllItems()" class="px-12 py-5 border border-white/20 text-[10px] uppercase tracking-[0.6em] hover:bg-white hover:text-black transition-all duration-700">View All Pieces</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cart Drawer -->
+    <div id="cart-drawer" class="side-drawer">
+        <div class="flex justify-between items-center mb-12">
+            <h2 class="text-2xl luxe-heading">Bag</h2>
+            <button onclick="toggleCart()" class="text-xl opacity-40 hover:opacity-100">✕</button>
+        </div>
+        <div id="cart-content" class="space-y-8 h-[60vh] overflow-y-auto"></div>
+        <div class="absolute bottom-10 left-10 right-10">
+            <div class="flex justify-between text-[10px] uppercase tracking-widest mb-4 opacity-50"><span>Subtotal</span><span id="cart-total">₹0</span></div>
+            <button onclick="openCheckout()" class="w-full bg-white text-black py-5 luxe-heading text-xs">Checkout</button>
+        </div>
+    </div>
+
+    <!-- Checkout Overlay -->
+    <div id="checkout-overlay">
+        <!-- (Same checkout logic as before) -->
+        <div class="flex justify-between items-center px-10 py-6 border-b border-white/5">
+            <span class="luxe-heading text-lg">Checkout</span>
+            <button onclick="closeCheckout()" class="text-[10px] uppercase opacity-40">Cancel</button>
+        </div>
+        <div class="max-w-2xl mx-auto py-20 px-6">
+            <div id="step-address" class="checkout-step space-y-12">
+                <h2 class="text-4xl luxe-heading">Delivery</h2>
+                <div class="space-y-6">
+                    <input type="text" id="cust-name" placeholder="FULL NAME" class="w-full bg-transparent border-b border-white/20 py-4 outline-none focus:border-white transition text-[10px] tracking-widest uppercase">
+                    <input type="text" id="cust-address" placeholder="COMPLETE SHIPPING ADDRESS" class="w-full bg-transparent border-b border-white/20 py-4 outline-none focus:border-white transition text-[10px] tracking-widest uppercase">
+                </div>
+                <button onclick="validateAddress()" class="w-full bg-white text-black py-6 luxe-heading text-xs">Continue</button>
+            </div>
+
+            <div id="step-payment" class="checkout-step hidden space-y-12">
+                <h2 class="text-4xl luxe-heading">Payment</h2>
+                <div class="grid gap-4">
+                    <div class="p-6 border border-white/10 cursor-pointer hover:bg-white/5 transition flex justify-between items-center" onclick="handleUpiRedirect()">
+                        <span class="text-[10px] tracking-[0.2em]">UPI / GPAY</span>
+                        <span class="text-[9px] opacity-30">9678923104@fam</span>
+                    </div>
+                    <div class="p-6 border border-white/10 cursor-pointer hover:bg-white/5 transition flex justify-between items-center" onclick="selectCod()">
+                        <span class="text-[10px] tracking-[0.2em]">CASH ON DELIVERY</span>
+                        <div id="cod-indicator" class="w-2 h-2 rounded-full border border-white/30"></div>
+                    </div>
+                </div>
+                <button onclick="nextStep(3)" id="pay-next" class="w-full bg-white text-black py-6 luxe-heading text-xs opacity-20" disabled>Review Order</button>
+            </div>
+
+            <div id="step-confirm" class="checkout-step hidden text-center space-y-12">
+                <h2 class="text-5xl luxe-heading">Confirm</h2>
+                <div class="p-10 border border-white/5 bg-white/5"><p id="final-total" class="text-3xl font-serif italic">₹0</p></div>
+                <button onclick="finishOrder()" class="w-full bg-white text-black py-8 luxe-heading text-xl">Place Order</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cart = [];
+        let selectedPayment = '';
+        const WA_NUMBER = "919678923104";
+
+        function toggleNav() { document.getElementById('nav-menu').classList.toggle('active'); }
+        function toggleCart() { document.getElementById('cart-drawer').classList.toggle('active'); }
+
+        function showWarning(message) {
+            const notif = document.getElementById('luxe-notification');
+            document.getElementById('notif-message').innerText = message;
+            notif.classList.add('show');
+            setTimeout(() => notif.classList.remove('show'), 3000);
+        }
+
+        function addToCart(name, price, img) {
+            cart.push({ id: Date.now(), name, price, img });
+            updateCartUI();
+            showWarning("ADDED TO BAG");
+        }
+
+        function updateCartUI() {
+            const container = document.getElementById('cart-content');
+            document.getElementById('cart-count').innerText = cart.length;
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            document.getElementById('cart-total').innerText = `₹${total.toLocaleString('en-IN')}`;
+            container.innerHTML = cart.map(item => `
+                <div class="flex gap-4 items-center border-b border-white/5 pb-4">
+                    <img src="${item.img}" class="w-12 aspect-[3/4] object-cover">
+                    <div class="flex-grow text-[9px] uppercase tracking-widest">${item.name}</div>
+                    <button onclick="removeFromCart(${item.id})" class="opacity-30 hover:opacity-100 p-2">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            updateCartUI();
+        }
+
+        function viewAllItems() {
+            document.getElementById('collection-grid').classList.add('expanded');
+            document.getElementById('view-all-container').style.display = 'none';
+        }
+
+        // Customer Care Functions
+        function trackOrder() {
+            const text = "Hi Luxewears, I would like to track my recent order. My name is: ";
+            window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        function contactCare() {
+            const text = "Hi Luxewears Support, I have a query regarding: ";
+            window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        function openCheckout() {
+            if (cart.length === 0) return showWarning("BAG IS EMPTY");
+            document.getElementById('checkout-overlay').classList.add('active');
+            document.getElementById('final-total').innerText = document.getElementById('cart-total').innerText;
+        }
+
+        function closeCheckout() { document.getElementById('checkout-overlay').classList.remove('active'); nextStep(1); }
+
+        function validateAddress() {
+            const name = document.getElementById('cust-name').value;
+            const addr = document.getElementById('cust-address').value;
+            if(name.length < 3 || addr.length < 10) return showWarning("CHECK DETAILS");
+            nextStep(2);
+        }
+
+        function selectCod() {
+            selectedPayment = 'COD';
+            document.getElementById('cod-indicator').style.backgroundColor = 'white';
+            document.getElementById('pay-next').classList.remove('opacity-20');
+            document.getElementById('pay-next').disabled = false;
+        }
+
+        function handleUpiRedirect() {
+            selectedPayment = 'UPI ONLINE';
+            const total = cart.reduce((sum, i) => sum + i.price, 0);
+            window.location.href = `upi://pay?pa=9678923104@fam&pn=LUXEWEARS&am=${total}&cu=INR`;
+            document.getElementById('pay-next').classList.remove('opacity-20');
+            document.getElementById('pay-next').disabled = false;
+        }
+
+        function nextStep(step) {
+            document.querySelectorAll('.checkout-step').forEach(s => s.classList.add('hidden'));
+            if(step===1) document.getElementById('step-address').classList.remove('hidden');
+            if(step===2) document.getElementById('step-payment').classList.remove('hidden');
+            if(step===3) document.getElementById('step-confirm').classList.remove('hidden');
+        }
+
+        function finishOrder() {
+            const name = document.getElementById('cust-name').value;
+            const address = document.getElementById('cust-address').value;
+            const items = cart.map(i => i.name).join(', ');
+            const total = document.getElementById('final-total').innerText;
+            const text = `*LUXEWEARS ORDER*%0AItems: ${items}%0ATotal: ${total}%0APayment: ${selectedPayment}%0A%0ACustomer: ${name}%0AAddress: ${address}`;
+            document.getElementById('success-veil').classList.add('active');
+            setTimeout(() => {
+                window.open(`https://wa.me/${WA_NUMBER}?text=${text}`, '_blank');
+                cart = []; updateCartUI(); closeCheckout();
+            }, 800);
+        }
+
+        function closeSuccess() { document.getElementById('success-veil').classList.remove('active'); }
+
+        function smoothScroll(id) {
+            document.getElementById('page-wipe').style.transform = 'scaleY(1)';
+            setTimeout(() => {
+                document.getElementById(id).scrollIntoView({behavior: 'smooth'});
+                document.getElementById('page-wipe').style.transform = 'scaleY(0)';
+            }, 600);
+        }
+    </script>
+</body>
+</html>
